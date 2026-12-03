@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" class="calcite-mode-dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071824">
+  <meta name="description" content="Mission Manager — ArcGIS Online operational coordination workspace">
+  <title>Mission Manager</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+  <link rel="stylesheet" href="./styles/app.css?v=1">
+  <script type="module" src="https://js.arcgis.com/5.1/"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to mission workspace</a>
+
+  <header class="app-header">
+    <a class="brand" href="./" aria-label="Mission Manager home">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-copy">
+        <strong>Mission Manager</strong>
+        <span>ArcGIS Online Operational Coordination</span>
+      </span>
+    </a>
+    <nav class="app-nav" aria-label="Primary navigation">
+      <button class="header-action active" data-view="operations">Operations</button>
+      <button class="header-action" data-view="planning">Planning</button>
+      <button class="header-action" data-view="review">After Action</button>
+    </nav>
+    <div class="session-area">
+      <span class="live-pill"><i></i> LIVE</span>
+      <button class="icon-button" id="notificationsButton" aria-label="Notifications">7</button>
+      <button class="user-chip" id="userButton"><span>MO</span><b>Mission Operator</b></button>
+      <button class="icon-button gear" id="settingsButton" aria-label="Open settings">⚙</button>
+    </div>
+  </header>
+
+  <section class="command-strip" aria-label="Mission status">
+    <span class="operational-tag">ACTIVE OPERATION</span>
+    <strong id="activeMissionName">Wildland Mutual Aid 24-07</strong>
+    <span><b id="memberTotal">18</b> members</span>
+    <span><b id="taskTotal">12</b> tasks</span>
+    <span><b id="reportTotal">8</b> reports</span>
+    <span class="spacer"></span>
+    <span id="updatedLabel">Operational picture current</span>
+  </section>
+
+  <main id="workspace" class="workspace">
+    <aside class="panel mission-panel" aria-label="Mission control">
+      <div class="panel-tabs" role="tablist">
+        <button class="panel-tab active" data-left-tab="missions">Missions</button>
+        <button class="panel-tab" data-left-tab="teams">Teams</button>
+        <button class="panel-tab" data-left-tab="layers">Layers</button>
+      </div>
+
+      <section class="left-view active" data-left-view="missions">
+        <div class="panel-section">
+          <button class="btn btn-primary full" id="createMissionButton">＋ Create mission</button>
+          <label class="search-wrap"><span class="sr-only">Search missions</span><input id="missionSearch" type="search" placeholder="Search missions"></label>
+          <div class="segmented" aria-label="Mission status filter">
+            <button class="active" data-filter="all">All</button><button data-filter="active">Active</button><button data-filter="draft">Draft</button>
+          </div>
+        </div>
+        <div class="panel-scroll"><ul id="missionList" class="mission-list"></ul></div>
+      </section>
+
+      <section class="left-view" data-left-view="teams">
+        <div class="panel-section split-title"><div><h2>Teams</h2><p>Mission assignments and presence</p></div><button class="btn btn-quiet" id="addTeamButton">Add</button></div>
+        <div class="panel-scroll"><ul id="teamList" class="team-list"></ul></div>
+      </section>
+
+      <section class="left-view" data-left-view="layers">
+        <div class="panel-section"><h2>Operational layers</h2><p>Control the common operating picture</p></div>
+        <div class="panel-scroll"><div id="layerList" class="layer-list"></div></div>
+      </section>
+    </aside>
+
+    <section class="map-shell" aria-label="Mission operational map">
+      <div id="mapView"></div>
+      <div class="map-toolbar" aria-label="Map tools">
+        <button class="map-tool active" data-tool="select" title="Select">⌖</button>
+        <button class="map-tool" data-tool="point" title="Add point">●</button>
+        <button class="map-tool" data-tool="line" title="Draw line">╱</button>
+        <button class="map-tool" data-tool="area" title="Draw area">▱</button>
+        <button class="map-tool" data-tool="measure" title="Measure">↔</button>
+      </div>
+      <div class="map-overlay">
+        <span class="map-chip"><i class="dot member"></i> Members <b>18</b></span>
+        <span class="map-chip"><i class="dot task"></i> Open tasks <b>7</b></span>
+        <span class="map-chip"><i class="dot report"></i> Reports <b>8</b></span>
+      </div>
+      <div class="time-control" id="timeControl">
+        <button id="playButton" aria-label="Play mission history">▶</button>
+        <div><strong id="timeModeLabel">Live operational picture</strong><span id="timeRangeLabel">Last update: just now</span></div>
+        <input id="timeSlider" type="range" min="0" max="100" value="100" aria-label="Mission time">
+        <button id="liveButton" class="btn btn-primary">LIVE</button>
+      </div>
+    </section>
+
+    <aside class="panel activity-panel" aria-label="Mission activity">
+      <div class="panel-tabs right-tabs" role="tablist">
+        <button class="panel-tab active" data-right-tab="feed">Feed <span>7</span></button>
+        <button class="panel-tab" data-right-tab="tasks">Tasks <span>7</span></button>
+        <button class="panel-tab" data-right-tab="reports">Reports <span>8</span></button>
+        <button class="panel-tab" data-right-tab="chat">Chat <span>3</span></button>
+      </div>
+
+      <section class="right-view active" data-right-view="feed">
+        <div class="panel-section toolbar-row"><div><h2>Mission activity</h2><p>Live operational events</p></div><button class="btn btn-quiet" id="feedFilter">Filter</button></div>
+        <div class="panel-scroll"><ol id="activityFeed" class="activity-feed"></ol></div>
+      </section>
+
+      <section class="right-view" data-right-view="tasks">
+        <div class="panel-section toolbar-row"><div><h2>Tasks</h2><p>Workflow-linked assignments</p></div><button class="btn btn-primary" id="newTaskButton">New task</button></div>
+        <div class="panel-scroll"><div id="taskBoard" class="task-board"></div></div>
+      </section>
+
+      <section class="right-view" data-right-view="reports">
+        <div class="panel-section toolbar-row"><div><h2>Reports</h2><p>Field observations</p></div><button class="btn btn-primary" id="newReportButton">New report</button></div>
+        <div class="panel-scroll"><ul id="reportList" class="report-list"></ul></div>
+      </section>
+
+      <section class="right-view" data-right-view="chat">
+        <div class="panel-section"><h2>Mission communications</h2><p>Team and broadcast channels</p></div>
+        <div class="channel-bar"><button class="active">Command</button><button>Operations</button><button>All</button></div>
+        <div class="panel-scroll"><ol id="chatList" class="chat-list"></ol></div>
+        <form id="chatForm" class="composer"><button type="button" title="Attach">＋</button><label><span class="sr-only">Message</span><input id="chatInput" placeholder="Message Command…" autocomplete="off"></label><button type="submit" class="send">Send</button></form>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="editorDialog" class="editor-dialog">
+    <form method="dialog" id="editorForm">
+      <header><div><span class="eyebrow" id="dialogEyebrow">MISSION WORKFLOW</span><h2 id="dialogTitle">Create mission</h2></div><button value="cancel" aria-label="Close">×</button></header>
+      <div id="dialogFields" class="dialog-body"></div>
+      <footer><button class="btn btn-quiet" value="cancel">Cancel</button><button class="btn btn-primary" value="default" id="dialogSubmit">Create</button></footer>
+    </form>
+  </dialog>
+
+  <aside id="settingsDrawer" class="drawer" aria-hidden="true">
+    <header><div><span class="eyebrow">CONFIGURATION</span><h2>Mission settings</h2></div><button id="closeSettings" aria-label="Close settings">×</button></header>
+    <div class="drawer-body">
+      <section><h3>ArcGIS Online</h3><p>This public prototype runs in demo mode. Add item IDs and OAuth settings in <code>src/config.js</code> to connect operational services.</p></section>
+      <label>Portal URL<input value="https://www.arcgis.com" readonly></label>
+      <label>Web map item ID<input placeholder="Configure in src/config.js" readonly></label>
+      <section><h3>Integrations</h3><ul class="integration-list"><li><i class="ok"></i><span><b>Hosted feature services</b><small>Operational system of record</small></span></li><li><i class="ready"></i><span><b>Workflow Manager</b><small>Job orchestration adapter ready</small></span></li><li><i class="ready"></i><span><b>ArcGIS Velocity</b><small>Stream and track adapter ready</small></span></li></ul></section>
+    </div>
+  </aside>
+  <div id="backdrop" class="backdrop"></div>
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./src/app.js?v=1"></script>
+</body>
+</html>

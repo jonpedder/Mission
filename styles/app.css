@@ -37,7 +37,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand-copy strong { font-size: 1.34rem; letter-spacing: -.01em; }
 .brand-copy span { margin-top: .28rem; color: var(--app-accent); font-size: .76rem; font-weight: 750; text-transform: uppercase; letter-spacing: .05em; }
 .app-nav { display: flex; align-items: center; gap: .55rem; padding: .7rem; }
-.header-action { min-height: 46px; padding: .6rem 1rem; border: 1px solid var(--app-accent); background: transparent; color: var(--app-accent); font-weight: 800; cursor: pointer; }
+.header-action { min-height: 46px; padding: .6rem 1rem; border: 1px solid var(--app-accent); background: transparent; color: var(--app-accent); font-weight: 800; white-space: nowrap; cursor: pointer; }
 .header-action:hover, .header-action.active { background: var(--app-accent); color: #071824; }
 .session-area { display: flex; justify-content: flex-end; align-items: center; gap: .65rem; padding: .65rem 1.2rem; }
 .live-pill { display: inline-flex; align-items: center; gap: .42rem; color: #b9f4dc; border: 1px solid rgba(54,179,126,.55); background: rgba(54,179,126,.12); border-radius: 999px; padding: .38rem .65rem; font-size: .72rem; font-weight: 900; letter-spacing: .08em; }
@@ -65,6 +65,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .panel-tab:hover { color: var(--app-text); background: rgba(255,255,255,.03); }
 .panel-tab.active { color: var(--app-accent); border-bottom-color: var(--app-accent); }
 .panel-tab span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: .22rem; background: #173f57; font-size: .68rem; }
+.right-tabs .panel-tab { min-width: 0; padding: 0 .18rem; font-size: .76rem; white-space: nowrap; }
+.right-tabs .panel-tab span { min-width: 18px; height: 18px; margin-left: .1rem; font-size: .6rem; }
 .left-view, .right-view { display: none; height: calc(100% - 54px); min-height: 0; }
 .left-view.active, .right-view.active { display: flex; flex-direction: column; }
 .panel-section { padding: 1rem; border-bottom: 1px solid var(--app-border); }

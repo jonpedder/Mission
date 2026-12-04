@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" class="calcite-mode-dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071824">
+  <title>Mission Planning | Mission Manager</title>
+  <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
+  <link rel="stylesheet" href="./styles/app.css?v=5"><link rel="stylesheet" href="./styles/planning.css?v=1">
+  <script type="module" src="https://js.arcgis.com/5.1/"></script>
+</head>
+<body>
+<a class="skip-link" href="#planningWorkspace">Skip to mission planning</a>
+<header class="app-header">
+  <a class="brand" href="./"><span class="brand-mark">M</span><span class="brand-copy"><strong>Mission Manager</strong><span>ArcGIS Online Operational Coordination</span></span></a>
+  <nav class="app-nav" aria-label="Primary navigation"><a class="header-action" href="./">Operations</a><a class="header-action active" href="./planning.html">Planning</a><a class="header-action" href="./review.html">After Action</a></nav>
+  <div class="session-area"><span class="status-chip draft" id="missionStatusChip">DRAFT</span><button class="user-chip" id="userButton"><span id="userInitials">AG</span><b id="userLabel">Sign in</b></button><a class="icon-button gear" href="./" aria-label="Return to operations">⌂</a></div>
+</header>
+<section class="command-strip"><span class="operational-tag draft-tag">MISSION CONFIGURATION</span><strong id="planMissionName">Wildland Mutual Aid 24-07</strong><span id="saveState">All changes saved locally</span><span class="spacer"></span><button class="strip-action" id="previewButton">Preview</button><button class="strip-action primary" id="activateButton">Activate mission</button></section>
+
+<main id="planningWorkspace" class="planning-workspace">
+  <aside class="plan-nav" aria-label="Mission configuration sections">
+    <div class="plan-heading"><span class="eyebrow">MISSION DETAILS</span><h1>Configure mission</h1><p>Build the operational package before activation.</p></div>
+    <nav id="sectionNav">
+      <button class="active" data-section="overview"><span>01</span>Overview<i>✓</i></button>
+      <button data-section="members"><span>02</span>Members & teams<i>18</i></button>
+      <button data-section="map"><span>03</span>Map & geofences<i>7</i></button>
+      <button data-section="tasks"><span>04</span>Task types<i>5</i></button>
+      <button data-section="reports"><span>05</span>Reports<i>4</i></button>
+      <button data-section="materials"><span>06</span>Materials<i>6</i></button>
+      <button data-section="flows"><span>07</span>Mission flows<i>3</i></button>
+      <button data-section="publish"><span>08</span>Dashboard & template<i>✓</i></button>
+    </nav>
+    <div class="plan-nav-footer"><button class="btn btn-quiet full" id="duplicateButton">Duplicate as template</button></div>
+  </aside>
+
+  <section class="plan-content" id="planContent" aria-live="polite"></section>
+
+  <aside class="readiness-panel">
+    <div class="readiness-score"><div><span>Readiness</span><strong id="readinessValue">86%</strong></div><svg viewBox="0 0 42 42" aria-label="Mission readiness 86 percent"><circle cx="21" cy="21" r="16"></circle><circle class="score" cx="21" cy="21" r="16"></circle></svg></div>
+    <section><h2>Activation checklist</h2><ul id="checklist" class="checklist"><li class="done">Mission details complete</li><li class="done">Operational map configured</li><li class="done">Mission owner assigned</li><li class="done">Members and teams added</li><li class="done">Task and report types ready</li><li>Review material sharing</li><li>Verify Velocity feed freshness</li></ul></section>
+    <section><h2>Provisioned resources</h2><ul class="resource-summary"><li><b>WebMap</b><span>Configured</span></li><li><b>Feature services</b><span>12 datasets</span></li><li><b>Workflow Manager</b><span>5 job templates</span></li><li><b>Velocity</b><span>4 outputs</span></li><li><b>Dashboard</b><span>Ready</span></li></ul></section>
+    <section><h2>Validation</h2><div class="validation ok"><b>No blocking errors</b><span>2 recommendations remain</span></div><button class="btn btn-primary full" id="validateButton">Run validation</button></section>
+  </aside>
+</main>
+
+<dialog id="workflowDialog" class="editor-dialog"><form method="dialog"><header><div><span class="eyebrow" id="dialogEyebrow">MISSION PLANNING</span><h2 id="dialogTitle">Add item</h2></div><button value="cancel" aria-label="Close">×</button></header><div class="dialog-body" id="dialogBody"></div><footer><button class="btn btn-quiet" value="cancel">Cancel</button><button class="btn btn-primary" id="dialogSave" value="default">Save</button></footer></form></dialog>
+<div id="toastRegion" class="toast-region" aria-live="polite"></div>
+<script type="module" src="./src/planning.js?v=1"></script>
+</body></html>

@@ -22,9 +22,15 @@ The public site is a functional front-end prototype with:
 - Task, report, and communications views
 - Create-mission, task, and report dialogs
 - Live and after-action time modes
+- Full mission-planning workspace with overview, capabilities, members, teams, operational map, geofences, task types, reports, materials, automations, Dashboard, templates, validation, and activation readiness
+- Workflow Manager task and approval patterns
+- Velocity feed health, track, stale-location, and geofence-event patterns
+- Report channels for Survey123, QuickCapture, Field Maps, and custom forms
+- Synchronized after-action map, timeline, tracks, outcomes, time playback, analyst notes, and event CSV export
+- ArcGIS Online OAuth sign-in using the registered public client ID
 - Responsive command-center layout
 - Keyboard focus and accessible labels
-- Configuration placeholders for ArcGIS Online, Workflow Manager, and ArcGIS Velocity
+- Configuration placeholders for hosted feature services, WebMaps, Workflow Manager, and ArcGIS Velocity
 
 The repository intentionally starts in `demoMode` so the public page can be evaluated without exposing private services or credentials.
 

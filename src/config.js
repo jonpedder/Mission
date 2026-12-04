@@ -30,7 +30,7 @@ export const config = {
   map: {
     center: [-117.185, 34.055],
     zoom: 10,
-    basemap: "gray-vector"
+    basemap: "dark-gray-vector"
   },
   freshness: {
     presenceStaleSeconds: 120,

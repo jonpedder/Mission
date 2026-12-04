@@ -437,7 +437,7 @@ function activateMapTool(tool) {
   if (tool === "bookmarks") { openUtility("bookmarks"); setActiveMapTool("select"); return; }
   if (tool === "legend") { openUtility("legend"); setActiveMapTool("select"); return; }
   if (tool === "basemap") {
-    const basemaps = ["gray-vector", "streets-vector", "topo-vector", "satellite"];
+    const basemaps = ["dark-gray-vector", "gray-vector", "streets-vector", "topo-vector", "satellite"];
     state.basemapIndex = (state.basemapIndex + 1) % basemaps.length;
     state.map.basemap = basemaps[state.basemapIndex];
     setActiveMapTool("select"); toast(`Basemap: ${basemaps[state.basemapIndex]}`);
@@ -519,13 +519,7 @@ function wireInterface() {
   document.querySelector("#newTaskButton").addEventListener("click", () => openDialog("task"));
   document.querySelector("#newReportButton").addEventListener("click", () => openDialog("report"));
   document.querySelector("#addTeamButton").addEventListener("click", () => toast("Team editor is ready for the ArcGIS group and membership service adapter."));
-  document.querySelector("#settingsButton").addEventListener("click", () => {
-    const root = document.documentElement;
-    const dark = root.classList.toggle("calcite-mode-dark");
-    root.classList.toggle("calcite-mode-light", !dark);
-    document.querySelector("#settingsButton").textContent = dark ? "☀" : "☾";
-    toast(`${dark ? "Dark" : "Light"} theme enabled`);
-  });
+  document.querySelector("#settingsButton").addEventListener("click", () => toast("Dark bark-and-amber operational theme is active"));
   document.querySelector("#closeSettings").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#backdrop").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#notificationsButton").addEventListener("click", () => openUtility("qr"));

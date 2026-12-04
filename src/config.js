@@ -1,7 +1,7 @@
 export const config = {
   appName: "Mission Manager",
   portalUrl: "https://www.arcgis.com",
-  oauthAppId: "",
+  oauthAppId: "2eURPxapfMdaZiS7",
   webMapItemId: "",
   demoMode: true,
   services: {

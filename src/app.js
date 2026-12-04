@@ -59,7 +59,7 @@ const chat = [
   { initials: "JP", name: "J. Patel", time: "14:25", text: "Evacuation Group has completed the East Ridge welfare check." }
 ];
 
-const state = { selectedMission: "m1", missionFilter: "all", missionSearch: "", map: null, view: null, graphics: {}, reviewMode: false };
+const state = { selectedMission: "m1", missionFilter: "all", missionSearch: "", map: null, view: null, graphics: {}, reviewMode: false, identityManager: null, portal: null, signedIn: false };
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
@@ -164,6 +164,78 @@ function focusDemoGraphic(group, index) {
   if (graphic && state.view) state.view.goTo({ target: graphic, zoom: 14 }, { duration: 700 }).catch(() => {});
 }
 
+function setUserDisplay(user) {
+  const label = document.querySelector("#userLabel");
+  const initials = document.querySelector("#userInitials");
+  if (!user) {
+    label.textContent = "Sign in";
+    initials.textContent = "AG";
+    state.signedIn = false;
+    return;
+  }
+  const displayName = user.fullName || user.username;
+  const words = displayName.trim().split(/\s+/).filter(Boolean);
+  initials.textContent = (words.length > 1 ? `${words[0][0]}${words.at(-1)[0]}` : displayName.slice(0, 2)).toUpperCase();
+  label.textContent = displayName;
+  state.signedIn = true;
+}
+
+async function loadSignedInUser(Portal) {
+  const portal = new Portal({ url: config.portalUrl, authMode: "immediate" });
+  await portal.load();
+  state.portal = portal;
+  setUserDisplay(portal.user);
+  toast(`Signed in as ${portal.user?.fullName || portal.user?.username}`);
+}
+
+async function initializeAuthentication() {
+  if (!config.oauthAppId) return;
+  try {
+    const [esriConfig, OAuthInfo, IdentityManager, Portal] = await Promise.all([
+      $arcgis.import("@arcgis/core/config.js"),
+      $arcgis.import("@arcgis/core/identity/OAuthInfo.js"),
+      $arcgis.import("@arcgis/core/identity/IdentityManager.js"),
+      $arcgis.import("@arcgis/core/portal/Portal.js")
+    ]);
+    esriConfig.portalUrl = config.portalUrl;
+    IdentityManager.registerOAuthInfos([new OAuthInfo({ appId: config.oauthAppId, portalUrl: config.portalUrl, popup: false })]);
+    state.identityManager = IdentityManager;
+    state.Portal = Portal;
+    try {
+      await IdentityManager.checkSignInStatus(`${config.portalUrl}/sharing`);
+      await loadSignedInUser(Portal);
+    } catch {
+      setUserDisplay(null);
+    }
+  } catch (error) {
+    console.error("ArcGIS OAuth initialization failed", error);
+    setUserDisplay(null);
+    toast("ArcGIS sign-in could not be initialized");
+  }
+}
+
+async function handleUserAction() {
+  if (!state.identityManager) {
+    toast("ArcGIS authentication is still initializing");
+    return;
+  }
+  if (state.signedIn) {
+    const username = state.portal?.user?.username || "this account";
+    if (window.confirm(`Sign out ${username}?`)) {
+      state.identityManager.destroyCredentials();
+      window.location.reload();
+    }
+    return;
+  }
+  try {
+    await state.identityManager.getCredential(`${config.portalUrl}/sharing`);
+    await loadSignedInUser(state.Portal);
+  } catch (error) {
+    if (error?.name !== "identity-manager:not-authorized") console.error("ArcGIS sign-in failed", error);
+    toast("ArcGIS sign-in was not completed");
+  }
+}
+
 async function initializeMap() {
   try {
     const [Map, MapView, GraphicsLayer, Graphic, Point, Polygon, Polyline] = await Promise.all([
@@ -234,7 +306,7 @@ function wireInterface() {
   document.querySelector("#closeSettings").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#backdrop").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#notificationsButton").addEventListener("click", () => toast("7 operational notifications · 2 require acknowledgement"));
-  document.querySelector("#userButton").addEventListener("click", () => toast("Demo operator · OAuth configuration is available in settings"));
+  document.querySelector("#userButton").addEventListener("click", handleUserAction);
   document.querySelector("#feedFilter").addEventListener("click", () => toast("Feed filter: showing all live operational events"));
   document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => {
     document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b === button));
@@ -262,4 +334,5 @@ renderTasks();
 renderReports();
 renderChat();
 wireInterface();
+initializeAuthentication();
 initializeMap();

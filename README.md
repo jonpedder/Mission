@@ -15,6 +15,8 @@ After the first GitHub Pages deployment:
 The public site is a functional front-end prototype with:
 
 - ArcGIS operational map and demo graphics
+- Mission Analyst map tools for point, line, and polygon sketches; freehand participant selection; operational buffers; nearest-participant search; coordinate capture; distance and area measurement; home extent; address search; bookmarks; basemap switching; layer control; and legend display
+- Durable application-owned Mission Map Tools graphics layer and synchronized participant/map actions
 - Mission selection and filtering
 - Team presence
 - Layer visibility controls

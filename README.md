@@ -21,7 +21,9 @@ The public site is a functional front-end prototype with:
 - Team presence
 - Layer visibility controls
 - Mission activity feed
-- Task, report, and communications views
+- Bottom-docked Chats, Tasks, and Reports workspace that preserves the operational map above it
+- Mission-capable task input for title, type, priority, status, due date, member/team assignees, point/address, required report, attachments, description, and notes
+- Mission-capable report input for report type, severity, title, observation time, operational status, point/address, narrative, integer response, category, recommended action, and image attachments
 - Create-mission, task, and report dialogs
 - Live and after-action time modes
 - Full mission-planning workspace with overview, capabilities, members, teams, operational map, geofences, task types, reports, materials, automations, Dashboard, templates, validation, and activation readiness

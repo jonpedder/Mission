@@ -8,7 +8,7 @@
   <title>Mission Manager</title>
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/light/main.css">
   <link rel="stylesheet" href="./styles/app.css?v=6">
-  <link rel="stylesheet" href="./styles/mission-reference.css?v=5">
+  <link rel="stylesheet" href="./styles/mission-reference.css?v=6">
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
 </head>
 <body>
@@ -80,12 +80,23 @@
 
     <section class="map-shell" aria-label="Mission operational map">
       <div id="mapView"></div>
-      <div class="map-toolbar" aria-label="Map tools">
-        <button class="map-tool active" data-tool="select" title="Select">⌖</button>
-        <button class="map-tool" data-tool="point" title="Add point">●</button>
-        <button class="map-tool" data-tool="line" title="Draw line">╱</button>
-        <button class="map-tool" data-tool="area" title="Draw area">▱</button>
-        <button class="map-tool" data-tool="measure" title="Measure">↔</button>
+      <div class="map-toolbar" aria-label="Mission map tools">
+        <button class="map-tool active" data-tool="select" title="Explore map and select features">⌖</button>
+        <button class="map-tool" data-tool="point" title="Add point sketch">●</button>
+        <button class="map-tool" data-tool="line" title="Add line sketch">╱</button>
+        <button class="map-tool" data-tool="polygon" title="Add area sketch">▱</button>
+        <button class="map-tool" data-tool="lasso" title="Lasso-select participants">⌁</button>
+        <button class="map-tool" data-tool="buffer" title="Create buffer">◉</button>
+        <button class="map-tool" data-tool="nearest" title="Find nearest participants">◎</button>
+        <button class="map-tool" data-tool="coordinate" title="Capture coordinates">＋</button>
+        <button class="map-tool" data-tool="distance" title="Measure distance">↔</button>
+        <button class="map-tool" data-tool="area" title="Measure area">◇</button>
+        <button class="map-tool" data-tool="home" title="Default mission extent">⌂</button>
+        <button class="map-tool" data-tool="search" title="Search address or place">⌕</button>
+        <button class="map-tool" data-tool="bookmarks" title="Bookmarks">★</button>
+        <button class="map-tool" data-tool="basemap" title="Change basemap">▧</button>
+        <button class="map-tool" data-tool="layers" title="Layers">☷</button>
+        <button class="map-tool" data-tool="legend" title="Legend">☰</button>
       </div>
       <div class="map-overlay">
         <span class="map-chip"><i class="dot member"></i> Members <b>18</b></span>
@@ -146,6 +157,6 @@
   <div id="backdrop" class="backdrop"></div>
   <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./src/app.js?v=7"></script>
+  <script type="module" src="./src/app.js?v=8"></script>
 </body>
 </html>

@@ -70,7 +70,7 @@ const chat = [
   { initials: "JP", name: "J. Patel", time: "14:25", text: "Evacuation Group has completed the East Ridge welfare check." }
 ];
 
-const state = { selectedMission: "m1", missionFilter: "all", missionSearch: "", map: null, view: null, graphics: {}, reviewMode: false, identityManager: null, portal: null, signedIn: false };
+const state = { selectedMission: "m1", missionFilter: "all", missionSearch: "", map: null, view: null, graphics: {}, reviewMode: false, identityManager: null, portal: null, signedIn: false, sketch: null, toolGraphics: null, mapClickHandle: null, activeMapTool: "select", basemapIndex: 0 };
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
@@ -207,6 +207,18 @@ function openUtility(type) {
       eyebrow: "CONFIGURATION", title: "Mission settings",
       body: `<section><h3>ArcGIS Online</h3><p>OAuth is configured. Add WebMap, feature-service, Workflow Manager, and Velocity item references in <code>src/config.js</code>.</p></section><label>Portal URL<input value="https://www.arcgis.com" readonly></label><section><h3>Integrations</h3><ul class="integration-list"><li><i class="ok"></i><span><b>Hosted feature services</b><small>Operational system of record</small></span></li><li><i class="ready"></i><span><b>Workflow Manager</b><small>Job adapter ready</small></span></li><li><i class="ready"></i><span><b>ArcGIS Velocity</b><small>Stream adapter ready</small></span></li></ul></section>`
     },
+    search: {
+      eyebrow: "MAP TOOL", title: "Search address or place",
+      body: `<label>Address or place<input id="mapSearchInput" type="search" placeholder="Enter an address, landmark, or coordinates"></label><button class="btn btn-primary full" id="mapSearchSubmit">Search</button><section><h3>Recent searches</h3><ul class="utility-list"><li><div><b>North Staging</b><small>Mission bookmark</small></div></li><li><div><b>Command Post</b><small>Mission bookmark</small></div></li></ul></section>`
+    },
+    bookmarks: {
+      eyebrow: "MAP TOOL", title: "Mission bookmarks",
+      body: `<ul class="utility-menu"><li><button data-bookmark="command">Command Post</button></li><li><button data-bookmark="north">North Staging</button></li><li><button data-bookmark="shelter">Evacuation Shelter</button></li><li><button data-bookmark="incident">Incident Perimeter</button></li></ul>`
+    },
+    legend: {
+      eyebrow: "MAP TOOL", title: "Legend",
+      body: `<ul class="utility-list"><li><span class="legend-symbol member"></span><div><b>Mission members</b><small>Current or last-known location</small></div></li><li><span class="legend-symbol task"></span><div><b>Open tasks</b><small>Priority and status</small></div></li><li><span class="legend-symbol report"></span><div><b>Field reports</b><small>Report type and severity</small></div></li><li><span class="legend-line track"></span><div><b>Recent tracks</b><small>Direction and movement history</small></div></li><li><span class="legend-area perimeter"></span><div><b>Incident perimeter</b><small>Current planning boundary</small></div></li></ul>`
+    },
     qr: {
       eyebrow: "RESPONDER ACCESS", title: "Portal QR Code",
       body: `<div class="qr-placeholder">▦</div><section><p>Field users can scan the organization portal code to connect their approved responder application.</p><code>https://www.arcgis.com</code></section>`
@@ -224,6 +236,14 @@ function openUtility(type) {
     else toast(`${button.textContent.trim()} opened in demo mode`);
   }));
   body.querySelector("[data-broadcast-create]")?.addEventListener("click", () => toast("Broadcast composer opened in demo mode"));
+  body.querySelector("#mapSearchSubmit")?.addEventListener("click", runMapSearch);
+  body.querySelector("#mapSearchInput")?.addEventListener("keydown", event => { if (event.key === "Enter") runMapSearch(); });
+  const bookmarkViews = { command: { center: [-117.34, 34.08], zoom: 14 }, north: { center: [-117.16, 34.09], zoom: 14 }, shelter: { center: [-117.07, 34.06], zoom: 14 }, incident: { center: [-117.19, 34.06], zoom: 11 } };
+  body.querySelectorAll("[data-bookmark]").forEach(button => button.addEventListener("click", () => {
+    state.view?.goTo(bookmarkViews[button.dataset.bookmark], { duration: 700 }).catch(() => {});
+    toggleSettings(false);
+    toast(`${button.textContent.trim()} bookmark opened`);
+  }));
   toggleSettings(true);
 }
 
@@ -305,16 +325,138 @@ async function handleUserAction() {
   }
 }
 
+function setActiveMapTool(tool) {
+  state.activeMapTool = tool;
+  document.querySelectorAll(".map-tool").forEach(button => button.classList.toggle("active", button.dataset.tool === tool));
+}
+
+function clearInteractiveMapTool() {
+  state.mapClickHandle?.remove();
+  state.mapClickHandle = null;
+  state.sketch?.cancel();
+}
+
+function geographicPoint(geometry) {
+  if (!geometry) return null;
+  if (geometry.longitude != null && geometry.latitude != null) return { longitude: geometry.longitude, latitude: geometry.latitude };
+  const converted = state.webMercatorUtils?.webMercatorToGeographic(geometry);
+  return converted ? { longitude: converted.longitude, latitude: converted.latitude } : null;
+}
+
+function haversineKilometers(a, b) {
+  const toRad = value => value * Math.PI / 180;
+  const dLat = toRad(b.latitude - a.latitude), dLon = toRad(b.longitude - a.longitude);
+  const lat1 = toRad(a.latitude), lat2 = toRad(b.latitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+function finishSketchTool(event) {
+  if (event.state !== "complete") return;
+  const graphic = event.graphic;
+  if (state.activeMapTool === "distance") {
+    const kilometers = Math.abs(state.geometryEngine.geodesicLength(graphic.geometry, "kilometers"));
+    graphic.attributes = { tool: "measurement", value: kilometers };
+    toast(`Distance: ${kilometers.toFixed(2)} km · ${(kilometers * 0.621371).toFixed(2)} mi`);
+  } else if (state.activeMapTool === "area") {
+    const squareKilometers = Math.abs(state.geometryEngine.geodesicArea(graphic.geometry, "square-kilometers"));
+    graphic.attributes = { tool: "measurement", value: squareKilometers };
+    toast(`Area: ${squareKilometers.toFixed(2)} km² · ${(squareKilometers * 0.386102).toFixed(2)} mi²`);
+  } else if (state.activeMapTool === "lasso") {
+    const selected = state.graphics.members.graphics.toArray().filter(member => {
+      let point = member.geometry;
+      if (point.spatialReference?.isGeographic && graphic.geometry.spatialReference?.isWebMercator) point = state.webMercatorUtils.geographicToWebMercator(point);
+      return state.geometryEngine.contains(graphic.geometry, point);
+    });
+    graphic.symbol = { type: "simple-fill", color: [0, 122, 194, .08], outline: { color: [0, 122, 194, .9], width: 2, style: "dash" } };
+    toast(`${selected.length} participant${selected.length === 1 ? "" : "s"} selected · Chat and Task actions available`);
+  } else {
+    graphic.attributes = { tool: "mission-sketch", createdAt: new Date().toISOString() };
+    toast("Mission sketch added to the operational map");
+  }
+  setActiveMapTool("select");
+}
+
+async function runMapSearch() {
+  const input = document.querySelector("#mapSearchInput");
+  const query = input?.value.trim();
+  if (!query || !state.view) return;
+  try {
+    const locator = await $arcgis.import("@arcgis/core/rest/locator.js");
+    const results = await locator.addressToLocations("https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer", { address: { SingleLine: query }, maxLocations: 5, outFields: ["Match_addr", "Addr_type"] });
+    if (!results.length) return toast("No matching locations found");
+    await state.view.goTo({ target: results[0].location, zoom: 15 }, { duration: 700 });
+    toggleSettings(false);
+    toast(`Located ${results[0].attributes?.Match_addr || query}`);
+  } catch (error) {
+    console.error(error);
+    toast("Location search is unavailable for the current identity");
+  }
+}
+
+function activateMapTool(tool) {
+  if (!state.view || !state.sketch) return toast("Map tools are still initializing");
+  clearInteractiveMapTool();
+  setActiveMapTool(tool);
+  if (tool === "select") return;
+  if (["point", "line", "polygon", "lasso", "distance", "area"].includes(tool)) {
+    const geometryType = tool === "point" ? "point" : ["line", "distance"].includes(tool) ? "polyline" : "polygon";
+    const options = tool === "lasso" ? { mode: "freehand" } : undefined;
+    state.sketch.create(geometryType, options);
+    toast(tool === "lasso" ? "Draw around participants to select them" : `${document.querySelector(`[data-tool="${tool}"]`).title} · click the map to begin`);
+    return;
+  }
+  if (tool === "buffer") {
+    state.mapClickHandle = state.view.on("click", event => {
+      const geometry = state.geometryEngine.geodesicBuffer(event.mapPoint, 1, "kilometers");
+      state.toolGraphics.add(new state.Graphic({ geometry, symbol: { type: "simple-fill", color: [0, 122, 194, .12], outline: { color: [0, 122, 194, .9], width: 2 } }, attributes: { tool: "buffer", distance: "1 km" } }));
+      clearInteractiveMapTool(); setActiveMapTool("select"); toast("1 km operational buffer added");
+    });
+    return toast("Click the map to create a 1 km buffer");
+  }
+  if (tool === "coordinate") {
+    state.mapClickHandle = state.view.on("click", event => {
+      const point = geographicPoint(event.mapPoint);
+      clearInteractiveMapTool(); setActiveMapTool("select");
+      toast(`Coordinates: ${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}`);
+    });
+    return toast("Click the map to capture coordinates");
+  }
+  if (tool === "nearest") {
+    state.mapClickHandle = state.view.on("click", event => {
+      const origin = geographicPoint(event.mapPoint);
+      const nearest = state.graphics.members.graphics.toArray().map(graphic => ({ graphic, distance: haversineKilometers(origin, geographicPoint(graphic.geometry)) })).sort((a, b) => a.distance - b.distance).slice(0, 3);
+      clearInteractiveMapTool(); setActiveMapTool("select");
+      toast(`Nearest: ${nearest.map(n => `${n.graphic.attributes.name} (${n.distance.toFixed(1)} km)`).join(" · ")}`);
+    });
+    return toast("Click a location to find the three nearest participants");
+  }
+  if (tool === "home") { state.view.goTo({ center: config.map.center, zoom: config.map.zoom }, { duration: 700 }).catch(() => {}); setActiveMapTool("select"); return; }
+  if (tool === "layers") { switchTab("left", "layers"); setActiveMapTool("select"); return; }
+  if (tool === "search") { openUtility("search"); setActiveMapTool("select"); return; }
+  if (tool === "bookmarks") { openUtility("bookmarks"); setActiveMapTool("select"); return; }
+  if (tool === "legend") { openUtility("legend"); setActiveMapTool("select"); return; }
+  if (tool === "basemap") {
+    const basemaps = ["gray-vector", "streets-vector", "topo-vector", "satellite"];
+    state.basemapIndex = (state.basemapIndex + 1) % basemaps.length;
+    state.map.basemap = basemaps[state.basemapIndex];
+    setActiveMapTool("select"); toast(`Basemap: ${basemaps[state.basemapIndex]}`);
+  }
+}
+
 async function initializeMap() {
   try {
-    const [Map, MapView, GraphicsLayer, Graphic, Point, Polygon, Polyline] = await Promise.all([
+    const [Map, MapView, GraphicsLayer, Graphic, Point, Polygon, Polyline, SketchViewModel, geometryEngine, webMercatorUtils] = await Promise.all([
       $arcgis.import("@arcgis/core/Map.js"),
       $arcgis.import("@arcgis/core/views/MapView.js"),
       $arcgis.import("@arcgis/core/layers/GraphicsLayer.js"),
       $arcgis.import("@arcgis/core/Graphic.js"),
       $arcgis.import("@arcgis/core/geometry/Point.js"),
       $arcgis.import("@arcgis/core/geometry/Polygon.js"),
-      $arcgis.import("@arcgis/core/geometry/Polyline.js")
+      $arcgis.import("@arcgis/core/geometry/Polyline.js"),
+      $arcgis.import("@arcgis/core/widgets/Sketch/SketchViewModel.js"),
+      $arcgis.import("@arcgis/core/geometry/geometryEngine.js"),
+      $arcgis.import("@arcgis/core/geometry/support/webMercatorUtils.js")
     ]);
 
     const map = new Map({ basemap: config.map.basemap });
@@ -327,7 +469,14 @@ async function initializeMap() {
     ];
     defs.forEach(([id, title]) => state.graphics[id] = new GraphicsLayer({ id, title }));
     map.addMany(defs.map(([id]) => state.graphics[id]));
-    window.__esriLayers = Object.fromEntries(defs.map(([id, title]) => [title, state.graphics[id]]));
+    state.toolGraphics = new GraphicsLayer({ id: "mission-map-tools", title: "Mission Map Tools" });
+    map.add(state.toolGraphics);
+    state.Graphic = Graphic;
+    state.geometryEngine = geometryEngine;
+    state.webMercatorUtils = webMercatorUtils;
+    state.sketch = new SketchViewModel({ view, layer: state.toolGraphics, defaultCreateOptions: { mode: "click" } });
+    state.sketch.on("create", finishSketchTool);
+    window.__esriLayers = Object.fromEntries([...defs.map(([id, title]) => [title, state.graphics[id]]), ["Mission Map Tools", state.toolGraphics]]);
 
     const aoi = new Graphic({ geometry: new Polygon({ rings: [[[-117.42,33.90],[-116.96,33.90],[-116.96,34.23],[-117.42,34.23],[-117.42,33.90]]], spatialReference: { wkid: 4326 } }), symbol: { type: "simple-fill", color: [189,140,255,.06], outline: { color: [189,140,255,.85], width: 2, style: "dash" } }, attributes: { name: "Mission Area" }, popupTemplate: { title: "{name}", content: "Operational area for Wildland Mutual Aid 24-07" } });
     state.graphics.aoi.add(aoi);
@@ -398,7 +547,7 @@ function wireInterface() {
       document.querySelector("#liveButton").click();
     }
   }));
-  document.querySelectorAll(".map-tool").forEach(button => button.addEventListener("click", () => { document.querySelectorAll(".map-tool").forEach(b => b.classList.toggle("active", b === button)); toast(`${button.title} tool selected`); }));
+  document.querySelectorAll(".map-tool").forEach(button => button.addEventListener("click", () => activateMapTool(button.dataset.tool)));
   document.querySelector("#timeSlider").addEventListener("input", event => { state.reviewMode = event.target.value < 100; document.querySelector("#timeModeLabel").textContent = state.reviewMode ? "After-action review" : "Live operational picture"; document.querySelector("#timeRangeLabel").textContent = state.reviewMode ? `Timeline position ${event.target.value}%` : "Last update: just now"; });
   document.querySelector("#liveButton").addEventListener("click", () => { state.reviewMode = false; document.querySelector("#timeSlider").value = 100; document.querySelector("#timeModeLabel").textContent = "Live operational picture"; document.querySelector("#timeRangeLabel").textContent = "Last update: just now"; document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === "operations")); toast("Returned to live operations"); });
   document.querySelector("#playButton").addEventListener("click", event => { event.target.textContent = event.target.textContent === "▶" ? "❚❚" : "▶"; toast("Mission timeline playback toggled"); });

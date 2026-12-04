@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/dark/main.css">
   <link rel="stylesheet" href="./styles/app.css?v=6">
   <link rel="stylesheet" href="./styles/mission-reference.css?v=7">
-  <link rel="stylesheet" href="./styles/bark-amber.css?v=1">
+  <link rel="stylesheet" href="./styles/bark-amber.css?v=2">
   <script type="module" src="https://js.arcgis.com/5.1/"></script>
 </head>
 <body>
@@ -37,12 +37,12 @@
 
   <section class="command-strip" aria-label="Mission status">
     <span class="operational-tag">ACTIVE</span>
+    <button class="mission-tool time-trigger" id="missionTimeButton" aria-label="Show live playback" aria-expanded="false"><b>▶ Live</b><small>Full Mission History</small></button>
     <strong id="activeMissionName">Wildland Mutual Aid 24-07</strong>
     <span><b id="memberTotal">18</b> members</span>
     <span><b id="taskTotal">12</b> tasks</span>
     <span><b id="reportTotal">8</b> reports</span>
     <span class="spacer"></span>
-    <button class="mission-tool" id="missionTimeButton" aria-label="Filter by time extent"><b>Live</b><small>Full Mission History</small></button>
     <button class="mission-tool icon-only" id="materialsButton" aria-label="Materials">▤</button>
     <button class="mission-tool icon-only" id="systemButton" aria-label="System Messages">◫</button>
     <button class="mission-tool icon-only" id="broadcastsButton" aria-label="Broadcasts">◖</button>
@@ -104,7 +104,7 @@
         <span class="map-chip"><i class="dot task"></i> Open tasks <b>7</b></span>
         <span class="map-chip"><i class="dot report"></i> Reports <b>8</b></span>
       </div>
-      <div class="time-control" id="timeControl">
+      <div class="time-control" id="timeControl" hidden>
         <button id="playButton" aria-label="Play mission history">▶</button>
         <div><strong id="timeModeLabel">Live operational picture</strong><span id="timeRangeLabel">Last update: just now</span></div>
         <input id="timeSlider" type="range" min="0" max="100" value="100" aria-label="Mission time">
@@ -158,6 +158,6 @@
   <div id="backdrop" class="backdrop"></div>
   <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./src/app.js?v=11"></script>
+  <script type="module" src="./src/app.js?v=12"></script>
 </body>
 </html>

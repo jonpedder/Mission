@@ -523,7 +523,14 @@ function wireInterface() {
   document.querySelector("#closeSettings").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#backdrop").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#notificationsButton").addEventListener("click", () => openUtility("qr"));
-  document.querySelector("#missionTimeButton").addEventListener("click", () => openUtility("time"));
+  document.querySelector("#missionTimeButton").addEventListener("click", () => {
+    const control = document.querySelector("#timeControl");
+    const willShow = control.hidden;
+    control.hidden = !willShow;
+    document.querySelector("#missionTimeButton").setAttribute("aria-expanded", String(willShow));
+    document.querySelector("#missionTimeButton b").textContent = `${willShow ? "▼" : "▶"} Live`;
+    if (willShow) toast("Live playback controls shown");
+  });
   document.querySelector("#materialsButton").addEventListener("click", () => openUtility("materials"));
   document.querySelector("#systemButton").addEventListener("click", () => openUtility("system"));
   document.querySelector("#broadcastsButton").addEventListener("click", () => openUtility("broadcasts"));
@@ -543,7 +550,17 @@ function wireInterface() {
   }));
   document.querySelectorAll(".map-tool").forEach(button => button.addEventListener("click", () => activateMapTool(button.dataset.tool)));
   document.querySelector("#timeSlider").addEventListener("input", event => { state.reviewMode = event.target.value < 100; document.querySelector("#timeModeLabel").textContent = state.reviewMode ? "After-action review" : "Live operational picture"; document.querySelector("#timeRangeLabel").textContent = state.reviewMode ? `Timeline position ${event.target.value}%` : "Last update: just now"; });
-  document.querySelector("#liveButton").addEventListener("click", () => { state.reviewMode = false; document.querySelector("#timeSlider").value = 100; document.querySelector("#timeModeLabel").textContent = "Live operational picture"; document.querySelector("#timeRangeLabel").textContent = "Last update: just now"; document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === "operations")); toast("Returned to live operations"); });
+  document.querySelector("#liveButton").addEventListener("click", () => {
+    state.reviewMode = false;
+    document.querySelector("#timeSlider").value = 100;
+    document.querySelector("#timeModeLabel").textContent = "Live operational picture";
+    document.querySelector("#timeRangeLabel").textContent = "Last update: just now";
+    document.querySelector("#timeControl").hidden = true;
+    document.querySelector("#missionTimeButton").setAttribute("aria-expanded", "false");
+    document.querySelector("#missionTimeButton b").textContent = "▶ Live";
+    document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === "operations"));
+    toast("Returned to live operations");
+  });
   document.querySelector("#playButton").addEventListener("click", event => { event.target.textContent = event.target.textContent === "▶" ? "❚❚" : "▶"; toast("Mission timeline playback toggled"); });
   document.querySelector("#chatForm").addEventListener("submit", event => { event.preventDefault(); const input = document.querySelector("#chatInput"); if (!input.value.trim()) return; chat.push({ initials: "MO", name: "Mission Operator", time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text: input.value.trim() }); input.value = ""; renderChat(); document.querySelector("#chatList").lastElementChild?.scrollIntoView({ behavior: "smooth" }); toast("Message stored in demo communications feed"); });
   document.querySelector("#dialogSubmit").addEventListener("click", event => { event.preventDefault(); const dialog = document.querySelector("#editorDialog"); const type = dialog.dataset.type; dialog.close(); toast(type === "mission" ? "Draft mission created in demo mode" : type === "task" ? "Workflow-linked task created in demo mode" : "Mission report submitted in demo mode"); });

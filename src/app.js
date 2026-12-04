@@ -14,6 +14,17 @@ const teams = [
   { name: "Logistics", code: "L", color: "#36b37e", members: 3, online: 2, lead: "S. Morgan" }
 ];
 
+const participants = [
+  { name: "Alex Chen", initials: "AC", username: "achen", role: "Mission Owner", team: "Command", callsign: "COMMAND 1", status: "connected", assignment: "Briefing coordination" },
+  { name: "Maria Rivera", initials: "MR", username: "mrivera", role: "Mission Lead", team: "Operations Alpha", callsign: "OPS ALPHA", status: "connected", assignment: "Traffic control" },
+  { name: "Jordan Patel", initials: "JP", username: "jpatel", role: "Mission Lead", team: "Evacuation Group", callsign: "EVAC 1", status: "connected", assignment: "Shelter capacity" },
+  { name: "Sam Morgan", initials: "SM", username: "smorgan", role: "Mission Member", team: "Logistics", callsign: "LOGISTICS", status: "connected", assignment: "Portable repeater" },
+  { name: "Dana Okafor", initials: "DO", username: "dokafor", role: "Mission Member", team: "Medical", callsign: "MEDICAL 2", status: "away", assignment: "Medical summary" },
+  { name: "Kim James", initials: "KJ", username: "kjames", role: "Mission Member", team: "Air Operations", callsign: "AIR OPS", status: "connected", assignment: "Air summary" },
+  { name: "Engine 24", initials: "E24", username: "engine24", role: "Mission Member", team: "Operations Alpha", callsign: "ENGINE 24", status: "connected", assignment: "Division A access" },
+  { name: "Medic 2", initials: "M2", username: "medic2", role: "Mission Member", team: "Medical", callsign: "MEDIC 2", status: "away", assignment: "Unassigned" }
+];
+
 const layers = [
   { group: "Live operations", items: [
     { id: "members", label: "Mission members", color: "#4da3ff", checked: true },
@@ -75,13 +86,18 @@ function toast(message) {
 
 function renderMissions() {
   const list = document.querySelector("#missionList");
-  const filtered = missions.filter(m => (state.missionFilter === "all" || m.status === state.missionFilter) && `${m.title} ${m.description}`.toLowerCase().includes(state.missionSearch));
-  list.innerHTML = filtered.map(m => `<li><button class="mission-card ${m.id === state.selectedMission ? "active" : ""}" data-mission-id="${m.id}">
-    <header><h3>${escapeHtml(m.title)}</h3><span class="status-chip ${m.status}">${m.status}</span></header>
-    <p>${escapeHtml(m.description)}</p>
-    <div class="mission-meta"><span>${m.members} members</span><span>${m.tasks} tasks</span><span>${m.updated}</span></div>
-  </button></li>`).join("") || `<li class="panel-section"><p>No missions match this filter.</p></li>`;
-  list.querySelectorAll("[data-mission-id]").forEach(button => button.addEventListener("click", () => selectMission(button.dataset.missionId)));
+  const status = state.missionFilter === "active" ? "connected" : state.missionFilter === "draft" ? "away" : null;
+  const filtered = participants.filter(p => (!status || p.status === status) && `${p.name} ${p.username} ${p.role} ${p.team} ${p.callsign} ${p.assignment}`.toLowerCase().includes(state.missionSearch));
+  list.innerHTML = filtered.map((p, index) => `<li><button class="mission-card participant-card" data-participant-index="${participants.indexOf(p)}">
+    <span class="participant-avatar">${escapeHtml(p.initials)}</span>
+    <span class="participant-copy"><span class="participant-name">${escapeHtml(p.name)}</span><span>${escapeHtml(p.callsign)} · ${escapeHtml(p.role)}</span><small>${escapeHtml(p.team)} · ${escapeHtml(p.assignment)}</small></span>
+    <i class="connection-dot ${p.status}" title="${p.status}"></i>
+  </button></li>`).join("") || `<li class="panel-section"><p>No participants match this filter.</p></li>`;
+  list.querySelectorAll("[data-participant-index]").forEach(button => button.addEventListener("click", () => {
+    const participant = participants[Number(button.dataset.participantIndex)];
+    focusDemoGraphic("members", Number(button.dataset.participantIndex));
+    toast(`${participant.name} · ${participant.status} · ${participant.assignment}`);
+  }));
 }
 
 function renderTeams() {
@@ -156,6 +172,59 @@ function toggleSettings(open) {
   document.querySelector("#settingsDrawer").classList.toggle("open", open);
   document.querySelector("#settingsDrawer").setAttribute("aria-hidden", String(!open));
   document.querySelector("#backdrop").classList.toggle("open", open);
+}
+
+function openUtility(type) {
+  const eyebrow = document.querySelector("#utilityEyebrow");
+  const title = document.querySelector("#utilityTitle");
+  const body = document.querySelector("#utilityBody");
+  const panels = {
+    time: {
+      eyebrow: "MISSION TIME", title: "Filter by time extent",
+      body: `<section><p>Set a time extent to filter the mission map and activity feeds together.</p></section><label><input type="radio" name="timePreset" checked> Show full mission history</label><label><input type="radio" name="timePreset"> Show last 24 hours</label><label><input type="radio" name="timePreset"> Select a custom time extent</label><label>Start<input type="datetime-local" value="2026-07-24T08:00"></label><label>End<input type="datetime-local" value="2026-07-24T18:00"></label><label><input type="checkbox" checked> Live end time</label><div class="drawer-actions"><button class="btn btn-quiet" data-utility-close>Reset</button><button class="btn btn-primary" data-utility-apply>Apply</button></div>`
+    },
+    materials: {
+      eyebrow: "MISSION RESOURCES", title: "Materials",
+      body: `<label>Search<input type="search" placeholder="Search materials"></label><div class="utility-filter-row"><button class="mini-btn">All</button><button class="mini-btn">PDFs</button><button class="mini-btn">Documents</button><button class="mini-btn">Forms</button></div><ul class="utility-list"><li><span class="utility-icon">PDF</span><div><b>Incident Action Plan</b><small>PDF · Updated today</small></div><button class="mini-btn">Download</button></li><li><span class="utility-icon">123</span><div><b>Damage Assessment</b><small>Survey123 form</small></div><button class="mini-btn">Open</button></li><li><span class="utility-icon">MAP</span><div><b>Evacuation and Shelter Map</b><small>Web map application</small></div><button class="mini-btn">Open</button></li><li><span class="utility-icon">QC</span><div><b>Rapid Observation</b><small>QuickCapture project</small></div><button class="mini-btn">Open</button></li></ul>`
+    },
+    system: {
+      eyebrow: "MISSION ACTIVITY", title: "System Messages",
+      body: `<div class="utility-empty"><span>◫</span><b>No system messages</b><p>Automated mission-flow and system notifications will appear here.</p></div>`
+    },
+    broadcasts: {
+      eyebrow: "MISSION COMMUNICATIONS", title: "Broadcasts",
+      body: `<div class="utility-filter-row"><button class="mini-btn">All Broadcasts</button><button class="mini-btn">My Broadcasts</button><button class="mini-btn">Cached</button></div><button class="btn btn-primary full" data-broadcast-create>Create Broadcast</button><ul class="utility-list"><li><span class="utility-icon">!</span><div><b>Operational period briefing</b><small>Command · 14:21</small><p>Briefing moves to 16:30 at the command post.</p></div></li><li><span class="utility-icon">!</span><div><b>Weather advisory</b><small>Command · 13:05</small><p>Wind shift expected during the next operational period.</p></div></li></ul>`
+    },
+    more: {
+      eyebrow: "MISSION TOOLS", title: "Additional tools and links",
+      body: `<ul class="utility-menu"><li><button data-tool-action="behavior">Disable automated map behaviors</button></li><li><button data-tool-action="locations">Location Services <span>18</span></button></li><li><button data-tool-action="events">Mission Events</button></li><li><a href="./planning.html">Mission Details</a></li><li><a href="./review.html">After-Action Review</a></li><li><button data-tool-action="create">Create New Mission</button></li><li><button data-tool-action="settings">Application Settings</button></li></ul>`
+    },
+    participants: {
+      eyebrow: "PARTICIPANTS", title: "Display Settings",
+      body: `<section><p>Choose the primary, secondary, and tertiary participant attributes shown in the list.</p></section><label>Primary field<select><option>Full Name</option><option>Callsign</option><option>Username</option></select></label><label>Secondary field<select><option>Callsign</option><option>Role</option><option>Team</option></select></label><label>Tertiary field<select><option>Team</option><option>Assignment</option><option>Username</option></select></label><label><input type="checkbox" checked> Show mission role</label><button class="btn btn-primary full" data-utility-apply>Apply display settings</button>`
+    },
+    settings: {
+      eyebrow: "CONFIGURATION", title: "Mission settings",
+      body: `<section><h3>ArcGIS Online</h3><p>OAuth is configured. Add WebMap, feature-service, Workflow Manager, and Velocity item references in <code>src/config.js</code>.</p></section><label>Portal URL<input value="https://www.arcgis.com" readonly></label><section><h3>Integrations</h3><ul class="integration-list"><li><i class="ok"></i><span><b>Hosted feature services</b><small>Operational system of record</small></span></li><li><i class="ready"></i><span><b>Workflow Manager</b><small>Job adapter ready</small></span></li><li><i class="ready"></i><span><b>ArcGIS Velocity</b><small>Stream adapter ready</small></span></li></ul></section>`
+    },
+    qr: {
+      eyebrow: "RESPONDER ACCESS", title: "Portal QR Code",
+      body: `<div class="qr-placeholder">▦</div><section><p>Field users can scan the organization portal code to connect their approved responder application.</p><code>https://www.arcgis.com</code></section>`
+    }
+  };
+  const panel = panels[type] || panels.more;
+  eyebrow.textContent = panel.eyebrow;
+  title.textContent = panel.title;
+  body.innerHTML = panel.body;
+  body.querySelectorAll("[data-utility-apply]").forEach(button => button.addEventListener("click", () => { toast(`${panel.title} applied`); toggleSettings(false); }));
+  body.querySelectorAll("[data-utility-close]").forEach(button => button.addEventListener("click", () => toggleSettings(false)));
+  body.querySelectorAll("[data-tool-action]").forEach(button => button.addEventListener("click", () => {
+    if (button.dataset.toolAction === "create") openDialog("mission");
+    else if (button.dataset.toolAction === "settings") openUtility("settings");
+    else toast(`${button.textContent.trim()} opened in demo mode`);
+  }));
+  body.querySelector("[data-broadcast-create]")?.addEventListener("click", () => toast("Broadcast composer opened in demo mode"));
+  toggleSettings(true);
 }
 
 function focusDemoGraphic(group, index) {
@@ -298,14 +367,25 @@ function wireInterface() {
     renderMissions();
   }));
   document.querySelector("#missionSearch").addEventListener("input", event => { state.missionSearch = event.target.value.trim().toLowerCase(); renderMissions(); });
-  document.querySelector("#createMissionButton").addEventListener("click", () => openDialog("mission"));
   document.querySelector("#newTaskButton").addEventListener("click", () => openDialog("task"));
   document.querySelector("#newReportButton").addEventListener("click", () => openDialog("report"));
   document.querySelector("#addTeamButton").addEventListener("click", () => toast("Team editor is ready for the ArcGIS group and membership service adapter."));
-  document.querySelector("#settingsButton").addEventListener("click", () => toggleSettings(true));
+  document.querySelector("#settingsButton").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.classList.toggle("calcite-mode-dark");
+    root.classList.toggle("calcite-mode-light", !dark);
+    document.querySelector("#settingsButton").textContent = dark ? "☀" : "☾";
+    toast(`${dark ? "Dark" : "Light"} theme enabled`);
+  });
   document.querySelector("#closeSettings").addEventListener("click", () => toggleSettings(false));
   document.querySelector("#backdrop").addEventListener("click", () => toggleSettings(false));
-  document.querySelector("#notificationsButton").addEventListener("click", () => toast("7 operational notifications · 2 require acknowledgement"));
+  document.querySelector("#notificationsButton").addEventListener("click", () => openUtility("qr"));
+  document.querySelector("#missionTimeButton").addEventListener("click", () => openUtility("time"));
+  document.querySelector("#materialsButton").addEventListener("click", () => openUtility("materials"));
+  document.querySelector("#systemButton").addEventListener("click", () => openUtility("system"));
+  document.querySelector("#broadcastsButton").addEventListener("click", () => openUtility("broadcasts"));
+  document.querySelector("#moreButton").addEventListener("click", () => openUtility("more"));
+  document.querySelector("#participantSettingsButton").addEventListener("click", () => openUtility("participants"));
   document.querySelector("#userButton").addEventListener("click", handleUserAction);
   document.querySelector("#feedFilter").addEventListener("click", () => toast("Feed filter: showing all live operational events"));
   document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => {
